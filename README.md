@@ -1,0 +1,138 @@
+# exponentialcms-client-dos
+
+The DOS client of the [Exponential](https://github.com/se7enxweb/exponential) content REST API
+(`/api/content/v1`): a C library for 32-bit protected-mode DOS (DJGPP) that reads an Exponential installation over
+HTTPS, with a command line example (`EXPCAT.EXE`) and a text-mode reader (`EXPREAD.EXE`, 80x25: arrow keys through a
+location's children, Enter to read). TCP/IP comes from [Watt-32](https://github.com/gvanem/Watt-32) over a packet
+driver, TLS 1.2 and 1.3 from [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) 3.6 LTS.
+
+It is generated from the kernel's headless contract: the OpenAPI 3.1 document every installation serves at
+`/api/openapi.json` and the kernel keeps as `share/api/exponential-core.openapi.json` (copied to `schema/`, with
+its source commit and schema hash in `schema/SOURCE.json`). `scripts/generate.py` writes the C layer,
+`include/exponential/exp_api.h` and `src/exp_api.c`. The portable core (the JSON parser, the HTTP/1.1 client, the
+generator) is the one of the [Amiga client](https://github.com/se7enxweb/exponentialcms-client-amiga), copied (see
+[The shared core](#the-shared-core)); the TLS transport is shared with the legacy build of the
+[Win32 client](https://github.com/se7enxweb/exponentialcms-client-win32).
+
+## What you need
+
+- A 386 or better with a 387 (or DJGPP's `EMU387.DXE` and `SET 387=N`); a 486 or better is recommended, and for
+  `https://` a fast 486 or a Pentium: a TLS handshake takes seconds on a 486/33. `EXPCATP.EXE` and `EXPREADP.EXE`,
+  built without TLS, read `http://` sites (a local network, a proxy that terminates TLS) on any 386.
+- 4 MB of RAM or more; MS-DOS 5 or later, FreeDOS, or a DOS box with DPMI (Windows 9x, DOSBox-X).
+- A DPMI host: under plain DOS, `CWSDPMI.EXE` (in the archive) beside the programs or on the `PATH`.
+- A packet driver for the network card, loaded first: for an NE2000 (also the NE2000 of DOSBox-X and QEMU),
+  `NE2000.COM` from the Crynwr collection: `NE2000 0x60 3 0x300`.
+- `WATTCP.CFG`, Watt-32's settings: the archive has one for DHCP; `SET WATTCP.CFG=C:\EXPCLNT` names its directory
+  when it is not beside the programs. A fixed address, gateway and name server can be set instead.
+- The right date and time (certificates are checked against the clock) and the time zone (`SET TZ=CET-1`).
+- For `https://`, the root certificates: `CACERT.PEM` in the current directory (in the archive: the Mozilla set as
+  curl.se extracts it), or `SET EXP_CA_FILE=C:\CERTS\CACERT.PEM`.
+
+Emulators: in DOSBox-X, `[ne2000]` with `ne2000=true`, `nicbase=300`, `nicirq=3`, `backend=slirp`; in QEMU,
+`-netdev user,id=n0 -device ne2k_isa,netdev=n0,iobase=0x300,irq=3`. Then the packet driver and the programs.
+
+## Install
+
+Take `expclient-<version>-dos.zip` from the [releases](https://github.com/se7enxweb/exponentialcms-client-dos/releases)
+and unpack it (it holds the directory `EXPCLNT` with 8.3 names: the programs, `CWSDPMI.EXE`, `WATTCP.CFG`,
+`CACERT.PEM`, `README.TXT` and the licenses). `expclient-<version>-dos-dev.zip` has the libraries (`libexpclient.a`,
+`libexpmbedtls.a`), the headers and the example sources for your own programs.
+
+## Getting started
+
+```
+EXPCAT https://www.example.com version
+EXPCAT https://www.example.com children 2
+EXPCAT https://www.example.com location 89
+EXPCAT https://www.example.com search dos 10
+EXPCAT https://www.example.com resolve /About
+EXPREAD https://www.example.com 2
+```
+
+`SET EXP_API_KEY=expk_...` sends an API key; `SET EXP_SITEACCESS=<name>` picks a siteaccess. Text is shown in code
+page 437 (characters it lacks become `?`); written to a file, it stays UTF-8.
+
+In `EXPREAD`, Up/Down, PgUp/PgDn, Home/End move through the list, Enter reads the item (scroll with the arrows),
+Right or C in the text opens the item's children, Esc or Backspace goes back, Esc in the list leaves.
+
+The C API is the one of the Amiga and Win32 clients (`exp_client.h`): see the
+[Win32 client's README](https://github.com/se7enxweb/exponentialcms-client-win32#in-your-program). Link with
+`-lexpclient -lexpmbedtls -lwatt` (or `-lexpclient -lwatt` without TLS); `exp_utf8_to_cp437()`
+(`exp_cp437.h`) converts a string for the screen.
+
+## TLS on DOS
+
+DOS has no source of random numbers. `src/exp_seed.c` collects the jitter between the 8253/8254 timer, the BIOS
+clock and, on a Pentium, the CPU's time stamp counter, mixes it with SHA-256 and seeds Mbed TLS's CTR_DRBG with it.
+On real hardware that is unpredictable enough to read a public site; in an emulator it is weaker. The connection is
+encrypted and the server's certificate and name are checked, but secrets sent from DOS should not be treated as
+strongly protected.
+
+Mbed TLS is used, not wolfSSL: wolfSSL is under the GPL version 3, and Watt-32's license (free use in programs given
+away or sold, no redistribution of modified library code without permission) is not compatible with it, so binaries
+linking the two could not be distributed. Mbed TLS (Apache-2.0) has no such conflict, and the build without TLS is
+there for machines too slow for it.
+
+## Build
+
+On a Linux x86_64 host (GitHub's Ubuntu runners in CI):
+
+```bash
+scripts/fetch-deps.sh          # the DJGPP cross compiler (GCC 12.2), Watt-32 2.2.11, Mbed TLS 3.6.8, CWSDPMI, cacert.pem
+scripts/ci-build.sh tls        # build/dos/EXPCAT.EXE, EXPREAD.EXE, libexpclient.a, libexpmbedtls.a
+scripts/ci-build.sh plain      # build/dos-plain/: without TLS
+scripts/package.sh             # build/dist/expclient-<version>-dos.zip and -dos-dev.zip
+make TARGET=host && make TARGET=host test    # the core as strict C89 and the fixture tests, on the host
+```
+
+`fetch-deps.sh` checks each download against its SHA-256. The Makefile also builds with DJGPP on DOS itself
+(`make TARGET=dos CROSS= WATT=C:/WATT MBEDTLS=C:/MBEDTLS`).
+
+## How it is tested
+
+Cross-compiling only, on GitHub-hosted runners: nothing runs on DOS, in an emulator or on a server of ours. CI builds
+both variants with DJGPP and keeps the zip archives as artifacts; on the runner itself, the portable core is checked
+as strict C89, and the JSON parser, the generated decoders and the code page 437 table read fixtures.
+
+## Future work: 16-bit real mode
+
+A real-mode build for 8088 to 286 machines would use [mTCP](https://www.brutman.com/mTCP/) and Open Watcom, with the
+same C89 core (it allocates in small blocks and needs no 32-bit pointers beyond `long`). It would speak `http://`
+only: no maintained TLS library fits in 640 KB with room for a certificate store. It is not built.
+
+## The shared core
+
+`src/exp_json.c`, `src/exp_client.c`, `src/exp_internal.h`, `include/exponential/exp_json.h` and
+`scripts/generate.py` are copies of the Amiga client's (its tag v0.0.1), with the two changes the
+[Win32 client](https://github.com/se7enxweb/exponentialcms-client-win32#the-shared-core) describes; `src/exp_api.c`
+and `include/exponential/exp_api.h` are what the same generator writes. `src/exp_net_mbedtls.c`, `src/exp_seed.c`
+and `config/exp_mbedtls_config.h` are the same files as in the Win32 client.
+
+## The contract, and your own classes
+
+The Contract workflow takes the kernel's current contract every day, validates it as OpenAPI 3.1, regenerates the C
+layer and opens a pull request; CI fails when the committed C layer differs from what the contract generates. A
+site's own content classes are in its document (`/api/openapi.json`); run `scripts/generate.py` with that file to
+generate structs for them as well.
+
+## More
+
+- The headless guide: [doc/eng-us/headless](https://github.com/se7enxweb/exponential/tree/main/doc/eng-us/headless)
+  in the kernel repository, and [eZpedia: Exponential headless](https://ezpedia.exponential.earth/en/exp/headless).
+- The other clients: [Win32](https://github.com/se7enxweb/exponentialcms-client-win32),
+  [C++/WinRT](https://github.com/se7enxweb/exponentialcms-client-cppwinrt),
+  [Amiga](https://github.com/se7enxweb/exponentialcms-client-amiga) and the rest of the `exponentialcms-client-*`
+  repositories.
+
+## Versions
+
+The first version is 0.0.1 (`VERSION`). A version is a tag `v<version>` on `main`; a published version is never
+changed or replaced.
+
+## Licensing
+
+MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later, at your choice. See [LICENSING.md](LICENSING.md). The release archives
+also contain Mbed TLS (Apache-2.0), Watt-32 (its own license: free use in distributed programs), CWSDPMI (free
+redistribution of the unmodified program) and `CACERT.PEM` (MPL-2.0); their texts are in the archive. None of them
+is part of this repository.
