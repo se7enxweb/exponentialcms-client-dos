@@ -5,7 +5,8 @@
 #   mbedtls/      Mbed TLS 3.6.8 LTS (Apache-2.0), built by the Makefile with config/exp_mbedtls_config.h
 #   cwsdpmi/      CWSDPMI r7 (csdpmi7b.zip), the DPMI host shipped beside the programs
 #   cacert.pem    the Mozilla root certificates as curl.se extracts them (MPL-2.0)
-# Used by CI and the release workflow (Ubuntu runners): scripts/fetch-deps.sh. Needs curl, unzip, bzip2.
+# Used by CI and the release workflow (Ubuntu runners): scripts/fetch-deps.sh. Needs curl, unzip, bzip2, and libfl2
+# for the DJGPP binutils.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 D=build/deps
