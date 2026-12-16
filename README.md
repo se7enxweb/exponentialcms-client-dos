@@ -39,6 +39,15 @@ and unpack it (it holds the directory `EXPCLNT` with 8.3 names: the programs, `C
 `CACERT.PEM`, `README.TXT` and the licenses). `expclient-<version>-dos-dev.zip` has the libraries (`libexpclient.a`,
 `libexpmbedtls.a`), the headers and the example sources for your own programs.
 
+Version 0.0.1:
+
+- [expclient-0.0.1-dos.zip](https://exponential.gateway.scarf.sh/exponentialcms-client-dos/v0.0.1/expclient-0.0.1-dos.zip)
+- [expclient-0.0.1-dos-dev.zip](https://exponential.gateway.scarf.sh/exponentialcms-client-dos/v0.0.1/expclient-0.0.1-dos-dev.zip)
+
+The links of every version are in its release notes. A download link has the form
+`https://exponential.gateway.scarf.sh/exponentialcms-client-dos/v<version>/<file>`: it redirects to the file of
+the GitHub release and counts the download in the project's download statistics.
+
 ## Getting started
 
 ```
