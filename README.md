@@ -39,10 +39,10 @@ and unpack it (it holds the directory `EXPCLNT` with 8.3 names: the programs, `C
 `CACERT.PEM`, `README.TXT` and the licenses). `expclient-<version>-dos-dev.zip` has the libraries (`libexpclient.a`,
 `libexpmbedtls.a`), the headers and the example sources for your own programs.
 
-Version 0.0.1:
+Version 0.0.2:
 
-- [expclient-0.0.1-dos.zip](https://exponential.gateway.scarf.sh/exponentialcms-client-dos/v0.0.1/expclient-0.0.1-dos.zip)
-- [expclient-0.0.1-dos-dev.zip](https://exponential.gateway.scarf.sh/exponentialcms-client-dos/v0.0.1/expclient-0.0.1-dos-dev.zip)
+- [expclient-0.0.2-dos.zip](https://exponential.gateway.scarf.sh/exponentialcms-client-dos/v0.0.2/expclient-0.0.2-dos.zip)
+- [expclient-0.0.2-dos-dev.zip](https://exponential.gateway.scarf.sh/exponentialcms-client-dos/v0.0.2/expclient-0.0.2-dos-dev.zip)
 
 The links of every version are in its release notes. A download link has the form
 `https://exponential.gateway.scarf.sh/exponentialcms-client-dos/v<version>/<file>`: it redirects to the file of
@@ -181,7 +181,7 @@ The same contract, generated for other platforms. The contract itself is describ
 
 ## Versions
 
-The first version is 0.0.1 (`VERSION`). A version is a tag `v<version>` on `main`; a published version is never
+The first version was 0.0.1; the current one is in `VERSION`. A version is a tag `v<version>` on `main`; a published version is never
 changed or replaced.
 
 ## Licensing

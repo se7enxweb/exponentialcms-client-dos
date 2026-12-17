@@ -1,4 +1,4 @@
-EXPCLNT 0.0.1 - the Exponential content REST API client for DOS
+EXPCLNT 0.0.2 - the Exponential content REST API client for DOS
 ================================================================
 
 EXPCAT and EXPREAD read an Exponential site over its content REST API
