@@ -39,10 +39,10 @@ and unpack it (it holds the directory `EXPCLNT` with 8.3 names: the programs, `C
 `CACERT.PEM`, `README.TXT` and the licenses). `expclient-<version>-dos-dev.zip` has the libraries (`libexpclient.a`,
 `libexpmbedtls.a`), the headers and the example sources for your own programs.
 
-Version 0.0.2:
+Version 0.0.3:
 
-- [expclient-0.0.2-dos.zip](https://exponential.gateway.scarf.sh/exponentialcms-client-dos/v0.0.2/expclient-0.0.2-dos.zip)
-- [expclient-0.0.2-dos-dev.zip](https://exponential.gateway.scarf.sh/exponentialcms-client-dos/v0.0.2/expclient-0.0.2-dos-dev.zip)
+- [expclient-0.0.3-dos.zip](https://exponential.gateway.scarf.sh/exponentialcms-client-dos/v0.0.3/expclient-0.0.3-dos.zip)
+- [expclient-0.0.3-dos-dev.zip](https://exponential.gateway.scarf.sh/exponentialcms-client-dos/v0.0.3/expclient-0.0.3-dos-dev.zip)
 
 The links of every version are in its release notes. A download link has the form
 `https://exponential.gateway.scarf.sh/exponentialcms-client-dos/v<version>/<file>`: it redirects to the file of
@@ -69,6 +69,18 @@ The C API is the one of the Amiga and Win32 clients (`exp_client.h`): see the
 [Win32 client's README](https://github.com/se7enxweb/exponentialcms-client-win32#in-your-program). Link with
 `-lexpclient -lexpmbedtls -lwatt` (or `-lexpclient -lwatt` without TLS); `exp_utf8_to_cp437()`
 (`exp_cp437.h`) converts a string for the screen.
+
+Every operation of the core contract is there, GET, POST, PUT, PATCH and DELETE (`exp_api.h` lists them with their
+method and path). A write operation takes its request body as JSON text, `const char *body_json`, sent as is with
+`Content-Type: application/json` (NULL sends no body); its answer is decoded like a GET answer, and an error answer
+is an RFC 9457 problem (`exp_client_problem()`):
+
+```c
+ExpEditorialVersion *draft = exp_editorial_drafts_create(client, 90, "{\"fromVersion\":3,\"language\":\"eng-GB\"}");
+```
+
+Every cacheable GET takes `if_none_match` last (`NULL`: not sent); with the ETag of an earlier answer
+(`exp_client_etag()`) an unchanged resource returns NULL and `exp_client_not_modified()` is 1.
 
 ## TLS on DOS
 
@@ -102,7 +114,10 @@ make TARGET=host && make TARGET=host test    # the core as strict C89 and the fi
 
 Cross-compiling only, on GitHub-hosted runners: nothing runs on DOS, in an emulator or on a server of ours. CI builds
 both variants with DJGPP and keeps the zip archives as artifacts; on the runner itself, the portable core is checked
-as strict C89, and the JSON parser, the generated decoders and the code page 437 table read fixtures.
+as strict C89, the JSON parser, the generated decoders and the code page 437 table read fixtures, and the core's
+HTTP/1.1 talks to a mock server in memory (`tests/test_http.c` is the transport there): a POST with a JSON body
+(method, `Content-Type`, `Content-Length` and body checked), a POST without one, If-None-Match and 304, a chunked
+answer, a comma separated list, `/resolve` with `urlAlias` and `path`, and 401, 403 and 404 problems.
 
 ## Future work: 16-bit real mode
 
@@ -113,9 +128,11 @@ only: no maintained TLS library fits in 640 KB with room for a certificate store
 ## The shared core
 
 `src/exp_json.c`, `src/exp_client.c`, `src/exp_internal.h`, `include/exponential/exp_json.h` and
-`scripts/generate.py` are copies of the Amiga client's (its tag v0.0.1), with the two changes the
-[Win32 client](https://github.com/se7enxweb/exponentialcms-client-win32#the-shared-core) describes; `src/exp_api.c`
-and `include/exponential/exp_api.h` are what the same generator writes. `src/exp_net_mbedtls.c`, `src/exp_seed.c`
+`scripts/generate.py` are copies of the canonical core in
+[exponentialcms-client-c](https://github.com/se7enxweb/exponentialcms-client-c) (its tag v0.0.2; its `CORE.md`
+lists what a copy takes), changed only in their comments; `include/exponential/exp_client.h` is that client's with
+this client's text and `EXP_CLIENT_NAME`. `src/exp_api.c` and `include/exponential/exp_api.h` are what the same
+generator writes, identical in every C client. `src/exp_net_mbedtls.c`, `src/exp_seed.c`
 and `config/exp_mbedtls_config.h` are the same files as in the Win32 client.
 
 ## The contract, and your own classes

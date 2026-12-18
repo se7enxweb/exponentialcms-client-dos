@@ -98,12 +98,15 @@ c89:
 	@mkdir -p $(OUT)
 	$(CC) -std=c89 -pedantic-errors $(CFLAGS_BASE) -Werror -fsyntax-only $(CORE) src/exp_cp437.c examples/cli/expcat.c
 
-# The parser, the generated decoders and the CP437 table against tests/fixtures (host only, no network)
+# The parser, the generated decoders and the CP437 table against tests/fixtures, and the core's HTTP/1.1 against a
+# mock server in memory (GET, POST with a JSON body, If-None-Match and 304, problems); host only, no network
 test: $(OUT)/libexpclient.a
 	$(CC) $(CFLAGS) tests/test_decode.c -o $(OUT)/test_decode -L$(OUT) -lexpclient
 	$(OUT)/test_decode
 	$(CC) $(CFLAGS) tests/test_cp437.c -o $(OUT)/test_cp437 -L$(OUT) -lexpclient
 	$(OUT)/test_cp437
+	$(CC) $(CFLAGS) tests/test_http.c $(CORE) -o $(OUT)/test_http
+	$(OUT)/test_http
 
 clean:
 	rm -rf build
